@@ -1,0 +1,119 @@
+import { useState } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { toast } from "react-toastify";
+import { createOrderApi, verifyPaymentApi } from "../services/api";
+import { loadRazorpay } from "../utils/loadRazorpay";
+import { assetUrl, formatPrice } from "../utils/assetUrl";
+import Button from "../components/common/Button";
+import Field from "../components/common/Field";
+
+export default function Checkout() {
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const { user } = useSelector((s) => s.auth);
+  const items = state?.items || [];
+
+  const [form, setForm] = useState({ name: user?.name || "", phone: "", address: "" });
+  const [paying, setPaying] = useState(false);
+
+  // opened the page directly with nothing to buy
+  if (!items.length) return <Navigate to="/products" replace />;
+
+  // this total is only for display: the server calculates the real one
+  const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const pay = async (e) => {
+    e.preventDefault();
+    setPaying(true);
+    try {
+      if (!(await loadRazorpay())) throw new Error("Could not load the payment window. Check your internet.");
+
+      const { data } = await createOrderApi({
+        items: items.map((i) => ({ productId: i.productId, qty: i.qty })),
+        shipping: form,
+      });
+
+      const rzp = new window.Razorpay({
+        key: data.keyId,
+        amount: data.amount,
+        currency: data.currency,
+        order_id: data.razorpayOrderId,
+        name: "Madipro",
+        description: `Order #${data.orderId}`,
+        prefill: { name: form.name, email: user?.email, contact: form.phone },
+        theme: { color: "#0ea5e9" },
+        handler: async (response) => {
+          try {
+            await verifyPaymentApi(response);
+            toast.success("Payment successful! 🎉");
+            navigate("/orders", { replace: true });
+          } catch (err) {
+            toast.error(err.response?.data?.message || "Payment could not be verified. Contact support.");
+            setPaying(false);
+          }
+        },
+        modal: { ondismiss: () => setPaying(false) },
+      });
+      rzp.on("payment.failed", (r) => {
+        toast.error(r.error?.description || "Payment failed. Please try again.");
+        setPaying(false);
+      });
+      rzp.open();
+    } catch (err) {
+      toast.error(err.response?.data?.message || err.message || "Could not start payment");
+      setPaying(false);
+    }
+  };
+
+  return (
+    <div className="page">
+      <h1 className="mb-4 text-2xl font-bold text-gray-800">Checkout</h1>
+
+      <div className="grid gap-6 lg:grid-cols-5">
+        <form onSubmit={pay} className="card space-y-4 p-5 sm:p-6 lg:col-span-3">
+          <h2 className="text-lg font-semibold text-gray-800">Delivery details</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Full name *">
+              <input className="input" name="name" value={form.name} onChange={onChange} required />
+            </Field>
+            <Field label="Phone *">
+              <input className="input" type="tel" name="phone" value={form.phone} onChange={onChange} required />
+            </Field>
+          </div>
+          <Field label="Full address *" hint="House no, street, city, PIN code">
+            <textarea className="input" rows={3} name="address" value={form.address} onChange={onChange} required minLength={10} />
+          </Field>
+
+          <Button type="submit" disabled={paying} className="w-full">
+            {paying ? "Opening payment..." : `Pay ${formatPrice(total)}`}
+          </Button>
+          <p className="text-center text-xs text-gray-400">
+            🔒 Secure payment by Razorpay · Google Pay, UPI, Cards, Netbanking
+          </p>
+        </form>
+
+        <aside className="card h-fit p-5 lg:col-span-2">
+          <h2 className="mb-3 text-lg font-semibold text-gray-800">Order summary</h2>
+          <ul className="space-y-3">
+            {items.map((i) => (
+              <li key={i.productId} className="flex items-center gap-3">
+                <img src={assetUrl(i.image)} alt="" className="h-12 w-12 rounded-md bg-primary-soft object-cover" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm text-gray-800">{i.name}</p>
+                  <p className="text-xs text-gray-400">Qty {i.qty}</p>
+                </div>
+                <span className="text-sm font-medium">{formatPrice(i.price * i.qty)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex justify-between border-t border-sky-100 pt-3 font-semibold">
+            <span>Total</span>
+            <span className="text-primary-dark">{formatPrice(total)}</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
