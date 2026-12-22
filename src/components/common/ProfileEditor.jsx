@@ -103,7 +103,7 @@ export default function ProfileEditor({ user, showAddress = false, showStore = f
             </Field>
             <Field label="Profile photo">
               <input
-                className="input"
+                className="input cursor-pointer p-1.5 text-gray-500 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-primary file:px-4 file:py-1.5 file:text-sm file:font-medium file:text-white file:transition hover:file:bg-primary-dark"
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 onChange={(e) => setAvatar(e.target.files[0])}
