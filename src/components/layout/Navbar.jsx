@@ -62,9 +62,6 @@ export default function Navbar({ open, onNavigate, onSearch }) {
               <NotificationBell />
               <L to={roleProfile[role] || "/buyer/profile"}>
                 Hi, {user?.name?.split(" ")[0] || "Profile"}
-                <span className="ml-2 rounded-full bg-primary-light px-2 py-0.5 text-[10px] font-semibold uppercase text-primary-dark">
-                  {role}
-                </span>
               </L>
               <button
                 onClick={handleLogout}
