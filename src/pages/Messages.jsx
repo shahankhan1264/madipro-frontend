@@ -7,10 +7,13 @@ import {
   getConversationApi,
   sendChatMessageApi,
   startConversationApi,
+  deleteChatMessageApi,
+  deleteConversationApi,
   getProductById,
 } from "../services/api";
 import Button from "../components/common/Button";
 import Loader from "../components/common/Loader";
+import ConfirmDialog from "../components/common/ConfirmDialog";
 
 const MAX = 1000;
 const changed = () => window.dispatchEvent(new Event("messages:changed"));
@@ -90,6 +93,9 @@ export default function Messages() {
   const [thread, setThread] = useState(null); // { conversation, messages }
   const [loadingThread, setLoadingThread] = useState(false);
   const [draftLabel, setDraftLabel] = useState("");
+  const [msgToDelete, setMsgToDelete] = useState(null); // message id waiting for confirmation
+  const [confirmChat, setConfirmChat] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const bottomRef = useRef(null);
   const lastCount = useRef(0);
 
@@ -195,6 +201,39 @@ export default function Messages() {
     }
   };
 
+  const removeMessage = async () => {
+    const id = msgToDelete;
+    setDeleting(true);
+    try {
+      await deleteChatMessageApi(activeId, id);
+      // show the placeholder right away
+      setThread((t) => t && { ...t, messages: t.messages.map((m) => (m._id === id ? { ...m, text: "", deleted: true } : m)) });
+      setMsgToDelete(null);
+      loadList();
+      changed();
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not delete the message");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const removeChat = async () => {
+    setDeleting(true);
+    try {
+      await deleteConversationApi(activeId);
+      setConfirmChat(false);
+      toast.success("Chat deleted");
+      setParams({});
+      loadList();
+      changed();
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not delete the chat");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const openChat = (id) => setParams({ c: id });
   const back = () => setParams({});
   const showRight = !!activeId || isDraft; // on phones: list OR chat, not both
@@ -211,7 +250,7 @@ export default function Messages() {
             to="/messages?admin=1"
             className="rounded-md border border-primary px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary-soft"
           >
-            💬 Report to admin
+            💬 Message admin
           </Link>
         )}
       </div>
@@ -321,11 +360,26 @@ export default function Messages() {
                     )}
                   </p>
                 </div>
+                <button
+                  onClick={() => setConfirmChat(true)}
+                  className="shrink-0 rounded-md border border-red-200 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+                >
+                  🗑 Delete chat
+                </button>
               </div>
 
               <div className="flex-1 space-y-2 overflow-y-auto bg-sky-50/40 p-3">
                 {thread.messages.map((m) => {
                   const mine = m.sender === user?._id;
+                  if (m.deleted) {
+                    return (
+                      <div key={m._id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                        <p className="rounded-2xl border border-dashed border-gray-300 px-3 py-1.5 text-xs italic text-gray-400">
+                          🚫 {mine ? "You deleted this message" : "This message was deleted"}
+                        </p>
+                      </div>
+                    );
+                  }
                   return (
                     <div key={m._id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                       <div
@@ -334,7 +388,17 @@ export default function Messages() {
                         }`}
                       >
                         <p className="whitespace-pre-wrap break-words">{m.text}</p>
-                        <p className={`mt-1 text-right text-[10px] ${mine ? "text-white/70" : "text-gray-400"}`}>
+                        <p className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-white/70" : "text-gray-400"}`}>
+                          {mine && (
+                            <button
+                              onClick={() => setMsgToDelete(m._id)}
+                              className="hover:text-white"
+                              aria-label="Delete message"
+                              title="Delete message"
+                            >
+                              🗑
+                            </button>
+                          )}
                           {timeLabel(m.createdAt)}
                         </p>
                       </div>
@@ -355,6 +419,27 @@ export default function Messages() {
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={!!msgToDelete}
+        title="Delete message?"
+        message="This message will be deleted for everyone in this chat."
+        icon="🗑"
+        confirmText="Delete"
+        loading={deleting}
+        onConfirm={removeMessage}
+        onCancel={() => setMsgToDelete(null)}
+      />
+      <ConfirmDialog
+        isOpen={confirmChat}
+        title="Delete this chat?"
+        message="The chat will be removed only for you. The other person keeps their copy. If they write again, the chat comes back with only the new messages."
+        icon="🗑"
+        confirmText="Delete chat"
+        loading={deleting}
+        onConfirm={removeChat}
+        onCancel={() => setConfirmChat(false)}
+      />
     </div>
   );
 }

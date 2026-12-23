@@ -131,6 +131,8 @@ export const getConversationsApi = () => api.get("/messages/conversations");
 export const getConversationApi = (id) => api.get(`/messages/conversations/${id}`);
 export const sendChatMessageApi = (id, text) => api.post(`/messages/conversations/${id}/messages`, { text });
 export const startConversationApi = (data) => api.post("/messages/start", data);
+export const deleteChatMessageApi = (convId, msgId) => api.delete(`/messages/conversations/${convId}/messages/${msgId}`);
+export const deleteConversationApi = (id) => api.delete(`/messages/conversations/${id}`);
 export const getChatUnreadApi = () => api.get("/messages/unread-count");
 // both navbar numbers (bell + messages) in one small request
 export const getLiveCountsApi = (fresh = false) =>
