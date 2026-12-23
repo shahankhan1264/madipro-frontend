@@ -88,7 +88,7 @@ export const getSellerStats = () => api.get("/seller/stats");
 
 // AI product scan (image in, product details + matching store products out)
 export const scanProductApi = (formData) => api.post("/scan", formData, { ...multipart, timeout: 90000 });
-export const applySellerApi = (formData) => api.post("/seller-applications", formData);
+export const applySellerApi = (formData) => api.post("/seller-applications", formData, multipart);
 export const getMySellerApplicationsApi = () => api.get("/seller-applications/mine");
 export const getSellerApplicationsApi = (params) => api.get("/seller-applications", { params });
 export const reviewSellerApplicationApi = (id, status, remark) => api.patch(`/seller-applications/${id}/review`, { status, remark });
