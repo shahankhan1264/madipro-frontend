@@ -146,10 +146,10 @@ export default function ScanProduct() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="card h-fit space-y-4 p-5 sm:p-6">
           <div className="flex flex-wrap gap-3">
-            <Button type="button" disabled={scanning} onClick={takePhoto}>
+            <Button type="button" disabled={scanning || camOpen} onClick={takePhoto}>
               📷 Take photo
             </Button>
-            <Button type="button" variant="outline" disabled={scanning} onClick={() => galleryRef.current?.click()}>
+            <Button type="button" variant="outline" disabled={scanning || camOpen} onClick={() => galleryRef.current?.click()}>
               🖼️ Upload image
             </Button>
           </div>
