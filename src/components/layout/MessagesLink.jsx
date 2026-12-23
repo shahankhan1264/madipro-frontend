@@ -1,29 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { getChatUnreadApi } from "../../services/api";
+import { useLiveCounts } from "../../utils/liveCounts";
 
-// "Messages" link in the navbar with a small red number when there are unread chats
+// "Messages" link in the navbar with a small red number when there are unread chats.
+// The number comes from the shared checker in utils/liveCounts.js (every 15s, one request for bell + messages).
 export default function MessagesLink({ className, onClick }) {
-  const [count, setCount] = useState(0);
-
-  const refresh = useCallback(() => {
-    getChatUnreadApi()
-      .then((r) => setCount(r.data.unreadCount || 0))
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    refresh();
-    const timer = setInterval(() => {
-      if (!document.hidden) refresh();
-    }, 30000);
-    // the Messages page tells us right away after you read or send something
-    window.addEventListener("messages:changed", refresh);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("messages:changed", refresh);
-    };
-  }, [refresh]);
+  const { messages: count } = useLiveCounts();
 
   return (
     <NavLink to="/messages" className={className} onClick={onClick}>

@@ -5,7 +5,7 @@ import axios from "axios";
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
   withCredentials: true,
-  timeout: 30000, // give up after 30s instead of spinning forever
+  timeout: 90000, // Render free servers need up to ~60s to wake up after being idle
   headers: {
     "Content-Type": "application/json",
   },
@@ -87,7 +87,7 @@ export const deleteProductApi = (id) => api.delete(`/products/${id}`);
 export const getSellerStats = () => api.get("/seller/stats");
 
 // AI product scan (image in, product details + matching store products out)
-export const scanProductApi = (formData) => api.post("/scan", formData, { ...multipart, timeout: 60000 });
+export const scanProductApi = (formData) => api.post("/scan", formData, { ...multipart, timeout: 90000 });
 export const applySellerApi = (formData) => api.post("/seller-applications", formData);
 export const getMySellerApplicationsApi = () => api.get("/seller-applications/mine");
 export const getSellerApplicationsApi = (params) => api.get("/seller-applications", { params });
@@ -132,6 +132,9 @@ export const getConversationApi = (id) => api.get(`/messages/conversations/${id}
 export const sendChatMessageApi = (id, text) => api.post(`/messages/conversations/${id}/messages`, { text });
 export const startConversationApi = (data) => api.post("/messages/start", data);
 export const getChatUnreadApi = () => api.get("/messages/unread-count");
+// both navbar numbers (bell + messages) in one small request
+export const getLiveCountsApi = (fresh = false) =>
+  api.get("/live/counts", { params: fresh ? { fresh: 1 } : {}, timeout: 15000 });
 
 export const getNotificationsApi = () => api.get("/notifications");
 export const getUnreadCountApi = () => api.get("/notifications/unread-count");

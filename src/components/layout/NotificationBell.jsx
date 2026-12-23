@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useLiveCounts, refreshLiveCounts } from "../../utils/liveCounts";
 import {
   getNotificationsApi,
-  getUnreadCountApi,
   markNotificationReadApi,
   markAllNotificationsReadApi,
   deleteNotificationApi,
@@ -35,23 +35,14 @@ export default function NotificationBell() {
   const navigate = useNavigate();
   const rootRef = useRef(null);
   const [open, setOpen] = useState(false);
-  const [count, setCount] = useState(0);
+  const live = useLiveCounts(); // the shared checker (every 15s) tells us the unread number
+  const [count, setCount] = useState(live.notifications);
   const [items, setItems] = useState(null);
 
-  const refreshCount = useCallback(() => {
-    getUnreadCountApi()
-      .then((r) => setCount(r.data.unreadCount))
-      .catch(() => {});
-  }, []);
-
-  // check for new notifications every minute (only while the tab is open on screen)
+  // a new number from the server replaces our own; local changes (read / delete) update it at once
   useEffect(() => {
-    refreshCount();
-    const timer = setInterval(() => {
-      if (!document.hidden) refreshCount();
-    }, 60000);
-    return () => clearInterval(timer);
-  }, [refreshCount]);
+    setCount(live.notifications);
+  }, [live.notifications]);
 
   // close on outside click or Escape
   useEffect(() => {
@@ -88,7 +79,9 @@ export default function NotificationBell() {
     if (!n.isRead) {
       setItems((list) => list.map((x) => (x._id === n._id ? { ...x, isRead: true } : x)));
       setCount((c) => Math.max(0, c - 1));
-      markNotificationReadApi(n._id).catch(() => {});
+      markNotificationReadApi(n._id)
+        .then(() => refreshLiveCounts(true))
+        .catch(() => {});
     }
     setOpen(false);
     if (n.link) navigate(n.link);
@@ -97,14 +90,18 @@ export default function NotificationBell() {
   const readAll = () => {
     setItems((list) => list.map((x) => ({ ...x, isRead: true })));
     setCount(0);
-    markAllNotificationsReadApi().catch(() => {});
+    markAllNotificationsReadApi()
+      .then(() => refreshLiveCounts(true))
+      .catch(() => {});
   };
 
   const remove = (e, n) => {
     e.stopPropagation();
     setItems((list) => list.filter((x) => x._id !== n._id));
     if (!n.isRead) setCount((c) => Math.max(0, c - 1));
-    deleteNotificationApi(n._id).catch(() => {});
+    deleteNotificationApi(n._id)
+      .then(() => refreshLiveCounts(true))
+      .catch(() => {});
   };
 
   return (
