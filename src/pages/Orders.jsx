@@ -9,6 +9,7 @@ import ConfirmDialog from "../components/common/ConfirmDialog";
 
 const badge = {
   paid: "bg-emerald-50 text-emerald-700",
+  placed: "bg-amber-50 text-amber-700",
   shipped: "bg-sky-50 text-sky-700",
   delivered: "bg-emerald-50 text-emerald-700",
   pending: "bg-amber-50 text-amber-700",
@@ -66,7 +67,7 @@ export default function Orders() {
                   <p className="text-xs text-gray-400">{new Date(o.created_at).toLocaleString()}</p>
                 </div>
                 <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${badge[o.status] || badge.pending}`}>
-                  {o.status === "pending" ? "Payment not completed" : o.status}
+                  {o.status === "pending" ? "Payment not completed" : o.status === "placed" ? "Order placed (COD)" : o.status}
                 </span>
               </div>
 
@@ -85,6 +86,9 @@ export default function Orders() {
                 <span>Total</span>
                 <span className="text-primary-dark">{formatPrice(o.total)}</span>
               </div>
+              {o.payment_method === "cod" && o.status !== "cancelled" && (
+                <p className="mt-2 text-sm text-gray-500">{o.payment_status === "paid" ? "Cash received" : "Cash on Delivery: payment due"}</p>
+              )}
 
               {o.status !== "pending" && (
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -103,7 +107,7 @@ export default function Orders() {
               {o.payment_status === "refunded" && (
                 <p className="mt-2 text-sm text-emerald-700">Refund started. It reaches your account in 5-7 working days.</p>
               )}
-              {(o.status === "paid" || o.status === "pending") && (
+              {["paid", "pending", "placed"].includes(o.status) && (
                 <div className="mt-3 text-right">
                   <Button variant="outline" onClick={() => setToCancel(o)}>
                     Cancel order
@@ -125,7 +129,9 @@ export default function Orders() {
         message={
           toCancel?.status === "paid"
             ? "Your full payment will be refunded to your original payment method in 5-7 working days."
-            : "This unpaid order will be cancelled."
+            : toCancel?.status === "placed"
+              ? "Your Cash on Delivery order will be cancelled."
+              : "This unpaid order will be cancelled."
         }
         onConfirm={confirmCancel}
         onCancel={() => !busy && setToCancel(null)}

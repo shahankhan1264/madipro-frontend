@@ -17,13 +17,14 @@ const tabs = [
 
 const badge = {
   paid: "bg-amber-50 text-amber-700",
+  placed: "bg-amber-50 text-amber-700",
   shipped: "bg-sky-50 text-sky-700",
   delivered: "bg-emerald-50 text-emerald-700",
   cancelled: "bg-red-50 text-red-600",
 };
-const label = { paid: "To ship", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled" };
+const label = { paid: "To ship", placed: "To ship (COD)", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled" };
 
-const nextStep = { paid: ["shipped", "Mark as shipped"], shipped: ["delivered", "Mark as delivered"] };
+const nextStep = { placed: ["shipped", "Mark as shipped"], paid: ["shipped", "Mark as shipped"], shipped: ["delivered", "Mark as delivered"] };
 
 export default function SellerOrders() {
   const [data, setData] = useState(null);
@@ -123,6 +124,9 @@ export default function SellerOrders() {
                     💬 Message buyer
                   </Link>
                 </div>
+                {o.payment_method === "cod" && o.status !== "cancelled" && o.status !== "delivered" && (
+                  <p className="text-sm text-amber-700">Collect cash on delivery</p>
+                )}
                 {nextStep[o.status] &&
                   (o.canUpdate ? (
                     <Button onClick={() => changeStatus(o, nextStep[o.status][0])} disabled={busyId === o.id}>

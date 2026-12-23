@@ -16,6 +16,7 @@ export default function Checkout() {
 
   const [form, setForm] = useState({ name: user?.name || "", phone: "", address: "" });
   const [paying, setPaying] = useState(false);
+  const [method, setMethod] = useState("online");
 
   // opened the page directly with nothing to buy
   if (!items.length) return <Navigate to="/products" replace />;
@@ -28,12 +29,22 @@ export default function Checkout() {
     e.preventDefault();
     setPaying(true);
     try {
-      if (!(await loadRazorpay())) throw new Error("Could not load the payment window. Check your internet.");
-
-      const { data } = await createOrderApi({
+      const order = {
         items: items.map((i) => ({ productId: i.productId, qty: i.qty })),
         shipping: form,
-      });
+        paymentMethod: method,
+      };
+
+      if (method === "cod") {
+        await createOrderApi(order);
+        toast.success("Order placed! Pay when it is delivered.");
+        navigate("/orders", { replace: true });
+        return;
+      }
+
+      if (!(await loadRazorpay())) throw new Error("Could not load the payment window. Check your internet.");
+
+      const { data } = await createOrderApi(order);
 
       const rzp = new window.Razorpay({
         key: data.keyId,
@@ -62,7 +73,7 @@ export default function Checkout() {
       });
       rzp.open();
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || "Could not start payment");
+      toast.error(err.response?.data?.message || err.message || "Could not place the order");
       setPaying(false);
     }
   };
@@ -86,12 +97,31 @@ export default function Checkout() {
             <textarea className="input" rows={3} name="address" value={form.address} onChange={onChange} required minLength={10} />
           </Field>
 
+          <fieldset className="space-y-2">
+            <legend className="mb-2 text-sm font-medium text-gray-700">Payment method</legend>
+            {[
+              ["online", "Pay online", "UPI, cards and netbanking through Razorpay"],
+              ["cod", "Cash on Delivery", "Pay in cash when your order arrives"],
+            ].map(([value, title, hint]) => (
+              <label
+                key={value}
+                className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${
+                  method === value ? "border-primary bg-primary-soft" : "border-gray-300"
+                }`}
+              >
+                <input type="radio" name="method" value={value} checked={method === value} onChange={() => setMethod(value)} disabled={paying} className="mt-1" />
+                <span>
+                  <span className="block text-sm font-medium text-gray-800">{title}</span>
+                  <span className="block text-xs text-gray-500">{hint}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+
           <Button type="submit" disabled={paying} className="w-full">
-            {paying ? "Opening payment..." : `Pay ${formatPrice(total)}`}
+            {paying ? "Please wait..." : method === "cod" ? `Place order (${formatPrice(total)})` : `Pay ${formatPrice(total)}`}
           </Button>
-          <p className="text-center text-xs text-gray-400">
-            🔒 Secure payment by Razorpay · Google Pay, UPI, Cards, Netbanking
-          </p>
+          {method === "online" && <p className="text-center text-xs text-gray-400">🔒 Secure payment by Razorpay</p>}
         </form>
 
         <aside className="card h-fit p-5 lg:col-span-2">

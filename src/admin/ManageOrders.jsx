@@ -10,6 +10,7 @@ import DashboardNav, { adminLinks } from "../components/dashboard/DashboardNav";
 const tabs = [
   ["", "All"],
   ["pending", "Unpaid"],
+  ["placed", "COD new"],
   ["paid", "Paid"],
   ["shipped", "Shipped"],
   ["delivered", "Delivered"],
@@ -18,6 +19,7 @@ const tabs = [
 
 const badge = {
   paid: "bg-emerald-50 text-emerald-700",
+  placed: "bg-amber-50 text-amber-700",
   shipped: "bg-sky-50 text-sky-700",
   delivered: "bg-emerald-50 text-emerald-700",
   pending: "bg-amber-50 text-amber-700",
@@ -25,7 +27,7 @@ const badge = {
 };
 
 // the one next step an order can take (matches the backend rules)
-const nextStep = { paid: ["shipped", "Mark as shipped"], shipped: ["delivered", "Mark as delivered"] };
+const nextStep = { placed: ["shipped", "Mark as shipped"], paid: ["shipped", "Mark as shipped"], shipped: ["delivered", "Mark as delivered"] };
 
 export default function ManageOrders() {
   const [data, setData] = useState(null);
@@ -120,7 +122,7 @@ export default function ManageOrders() {
                   <p className="text-xs text-gray-400">{new Date(o.created_at).toLocaleString()}</p>
                 </div>
                 <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${badge[o.status] || badge.pending}`}>
-                  {o.status === "pending" ? "Payment not completed" : o.status}
+                  {o.status === "pending" ? "Payment not completed" : o.status === "placed" ? "Order placed (COD)" : o.status}
                 </span>
               </div>
 
@@ -152,7 +154,7 @@ export default function ManageOrders() {
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <p className="font-semibold text-gray-800">Total: {formatPrice(o.total)}</p>
                 <div className="flex flex-wrap gap-2">
-                  {(o.status === "paid" || o.status === "pending") && (
+                  {["paid", "pending", "placed"].includes(o.status) && (
                     <Button variant="outline" onClick={() => setToCancel(o)} disabled={busyId === o.id}>
                       Cancel order
                     </Button>
@@ -164,6 +166,9 @@ export default function ManageOrders() {
                   )}
                 </div>
               </div>
+              {o.payment_method === "cod" && o.status !== "cancelled" && (
+                <p className="mt-2 text-sm text-gray-500">{o.payment_status === "paid" ? "Cash received" : "Cash on Delivery: payment due"}</p>
+              )}
               {o.payment_status === "refunded" && <p className="mt-2 text-sm text-emerald-700">Refunded to the buyer.</p>}
             </div>
           ))}
@@ -194,7 +199,9 @@ export default function ManageOrders() {
         message={
           toCancel?.status === "paid"
             ? "The buyer will be fully refunded through Razorpay and the stock will be put back."
-            : "This unpaid order will be cancelled."
+            : toCancel?.status === "placed"
+              ? "This Cash on Delivery order will be cancelled and the stock will be put back."
+              : "This unpaid order will be cancelled."
         }
         onConfirm={confirmCancel}
         onCancel={() => setToCancel(null)}
