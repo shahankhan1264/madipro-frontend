@@ -5,6 +5,7 @@ import { assetUrl } from "../utils/assetUrl";
 import Button from "../components/common/Button";
 import Loader from "../components/common/Loader";
 import DashboardNav, { adminLinks } from "../components/dashboard/DashboardNav";
+import ReviewApplicationModal from "./ReviewApplicationModal";
 
 const tabs = [["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"], ["", "All"]];
 const badge = {
@@ -17,6 +18,7 @@ export default function ManageSellerApplications() {
   const [status, setStatus] = useState("pending");
   const [items, setItems] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [pending, setPending] = useState(null); // { application, action }
 
   const load = () => {
     setItems(null);
@@ -26,25 +28,21 @@ export default function ManageSellerApplications() {
   };
   useEffect(load, [status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const review = async (a, newStatus) => {
-    let remark = "";
-    if (newStatus === "rejected") {
-      remark = window.prompt("Reason for rejection (shown to the applicant):");
-      if (remark === null) return;
-      if (!remark.trim()) return toast.error("Please write a reason");
-    } else if (!window.confirm(`Make ${a.user?.name || "this user"} a seller for "${a.storeName}"?`)) {
-      return;
-    }
+  const review = async (remark) => {
+    const { application: a, action: newStatus } = pending;
     setBusyId(a._id);
     try {
       await reviewSellerApplicationApi(a._id, newStatus, remark);
-      toast.success(`Application ${newStatus}`);
+      toast.success(
+        newStatus === "approved" ? `${a.storeName} is now a seller store` : `${a.storeName}: application rejected`
+      );
       load();
     } catch (err) {
       toast.error(err.response?.data?.message || "Action failed");
       load();
     } finally {
       setBusyId(null);
+      setPending(null);
     }
   };
 
@@ -113,10 +111,10 @@ export default function ManageSellerApplications() {
 
               {a.status === "pending" && (
                 <div className="mt-4 flex gap-2">
-                  <Button variant="success" disabled={busyId === a._id} onClick={() => review(a, "approved")}>
+                  <Button variant="success" disabled={busyId === a._id} onClick={() => setPending({ application: a, action: "approved" })}>
                     Approve
                   </Button>
-                  <Button variant="danger" disabled={busyId === a._id} onClick={() => review(a, "rejected")}>
+                  <Button variant="danger" disabled={busyId === a._id} onClick={() => setPending({ application: a, action: "rejected" })}>
                     Reject
                   </Button>
                 </div>
@@ -124,6 +122,16 @@ export default function ManageSellerApplications() {
             </div>
           ))}
         </div>
+      )}
+
+      {pending && (
+        <ReviewApplicationModal
+          application={pending.application}
+          action={pending.action}
+          busy={busyId === pending.application._id}
+          onClose={() => setPending(null)}
+          onConfirm={review}
+        />
       )}
     </div>
   );
