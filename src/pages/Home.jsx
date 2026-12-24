@@ -140,9 +140,9 @@ export default function Home() {
       {/* ================= HERO ================= */}
       <section
         className="relative min-h-[460px] bg-sky-100 bg-cover bg-center lg:min-h-[560px]"
-        style={{ backgroundImage: `url(${heroImg})` }}
+        style={{ backgroundImage: `url(${heroImg})`, backgroundPosition: "75% 25%" }}
       >
-        <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/65 to-sky-100/20" />
+        <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/60 to-transparent" />
 
         <div className="relative mx-auto grid min-h-[inherit] max-w-7xl items-center gap-8 px-4 py-12 pb-20 sm:px-6 md:grid-cols-5 lg:py-16 lg:pb-24">
           {/* left: message + search */}
