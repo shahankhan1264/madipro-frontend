@@ -46,8 +46,8 @@ export default function Navbar({ open, onNavigate, onSearch }) {
         <L to="/about">About</L>
         <L to="/contact">Contact</L>
 
-        {role === "admin" && <L to="/admin">Controls</L>}
-        {role === "seller" && <L to="/seller">Controls</L>}
+        {role === "admin" && <L to="/admin">Dashboard</L>}
+        {role === "seller" && <L to="/seller">Dashboard</L>}
 
         <div className="mt-2 flex flex-col gap-1 border-t border-sky-50 pt-2 md:ml-auto md:mt-0 md:flex-row md:items-center md:border-0 md:pt-0">
           {(!role || role === "buyer") && (
