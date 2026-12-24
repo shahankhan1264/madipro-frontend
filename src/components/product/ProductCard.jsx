@@ -28,8 +28,17 @@ export default function ProductCard({ product }) {
       <div className="flex flex-1 flex-col p-3">
         <h3 className="line-clamp-2 text-sm font-medium text-gray-800">{product.name}</h3>
         {product.seller?.storeName && (
-          <p className="mt-0.5 truncate text-xs text-gray-400">by {product.seller.storeName}</p>
+          <p
+            className={`mt-1 flex max-w-full items-center gap-1 self-start rounded-md px-2 py-0.5 text-xs font-medium ${
+              product.isNearest ? "bg-emerald-100 text-emerald-800" : "bg-amber-50 text-amber-800"
+            }`}
+          >
+            <span aria-hidden="true">🏪</span>
+            <span className="truncate">{product.seller.storeName}</span>
+            {product.distanceKm !== undefined && <span className="shrink-0">· {product.distanceKm} km</span>}
+          </p>
         )}
+        {product.isNearest && <p className="mt-1 text-xs font-semibold text-emerald-700">✓ Nearest store</p>}
 
         {/* rating (only when the product has reviews) */}
         {product.ratingCount > 0 && (

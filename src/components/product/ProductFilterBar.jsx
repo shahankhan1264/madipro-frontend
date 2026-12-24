@@ -17,7 +17,7 @@ const RATINGS = [
 
 // values: { minPrice, maxPrice, minRating, inStock, sort }   (all strings)
 // onChange(patch) merges the patch into the filters, onClear() resets them
-export default function ProductFilterBar({ values, onChange, onClear, total }) {
+export default function ProductFilterBar({ values, onChange, onClear, total, nearby = false }) {
   const [open, setOpen] = useState(false);
   const [minPrice, setMinPrice] = useState(values.minPrice);
   const [maxPrice, setMaxPrice] = useState(values.maxPrice);
@@ -79,7 +79,7 @@ export default function ProductFilterBar({ values, onChange, onClear, total }) {
           >
             {SORTS.map((s) => (
               <option key={s.v} value={s.v}>
-                {s.label}
+                {nearby && s.v === "newest" ? "Nearest first" : s.label}
               </option>
             ))}
           </select>

@@ -6,6 +6,8 @@ import { getCategories } from "../services/api";
 import ProductList from "../components/product/ProductList";
 import ProductFilter from "../components/product/ProductFilter";
 import ProductFilterBar from "../components/product/ProductFilterBar";
+import NearbyToggle from "../components/product/NearbyToggle";
+import { getSavedLocation } from "../utils/location";
 
 const PAGE_SIZE = 12;
 const FILTER_KEYS = ["minPrice", "maxPrice", "minRating", "inStock", "sort"];
@@ -40,6 +42,7 @@ export default function Products() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [categories, setCategories] = useState([]);
   const sentinelRef = useRef(null);
+  const [location, setLocation] = useState(getSavedLocation);
 
   const { products, total, page, hasMore, loading, loadingMore, error } = useSelector((state) => state.product);
 
@@ -59,6 +62,7 @@ export default function Products() {
     const params = { limit: PAGE_SIZE, page: pageNo };
     if (search) params.search = search;
     if (category) params.category = category;
+    if (location) Object.assign(params, location);
     FILTER_KEYS.forEach((k) => {
       if (filters[k]) params[k] = filters[k];
     });
@@ -74,7 +78,7 @@ export default function Products() {
   useEffect(() => {
     dispatch(fetchProducts(buildParams(1)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dispatch, queryString]);
+  }, [dispatch, queryString, location]);
 
   // infinite scroll: when the marker at the bottom comes into view, load the next page
   useEffect(() => {
@@ -90,7 +94,7 @@ export default function Products() {
     observer.observe(el);
     return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dispatch, loading, loadingMore, hasMore, page, queryString]);
+  }, [dispatch, loading, loadingMore, hasMore, page, queryString, location]);
 
   // change some URL params (an empty value removes the param)
   const update = (patch) => {
@@ -116,12 +120,14 @@ export default function Products() {
         {search ? `Search results for "${search}"` : "All Products"}
       </h1>
 
+      <NearbyToggle value={location} onChange={setLocation} />
       <ProductFilter categories={categories} selected={category} onChange={(id) => update({ category: id })} />
       <ProductFilterBar
         values={filters}
         onChange={update}
         onClear={clearFilters}
         total={loading ? undefined : total}
+        nearby={Boolean(location)}
       />
 
       {error && <p className="text-red-600">{error}</p>}

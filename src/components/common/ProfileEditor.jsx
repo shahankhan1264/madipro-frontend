@@ -6,6 +6,7 @@ import { changePasswordApi } from "../../services/api";
 import { assetUrl } from "../../utils/assetUrl";
 import Button from "./Button";
 import Field from "./Field";
+import { requestLocation } from "../../utils/location";
 
 const roleStyle = {
   admin: "bg-red-50 text-red-600",
@@ -26,6 +27,10 @@ export default function ProfileEditor({ user, showAddress = false, showStore = f
     city: user.address?.city || "",
     state: user.address?.state || "",
     pincode: user.address?.pincode || "",
+    ...(showStore && {
+      storeLat: user.storeLocation?.lat ?? "",
+      storeLng: user.storeLocation?.lng ?? "",
+    }),
   });
   const [avatar, setAvatar] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -33,6 +38,16 @@ export default function ProfileEditor({ user, showAddress = false, showStore = f
   const [pwSaving, setPwSaving] = useState(false);
 
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const useMyLocation = async () => {
+    try {
+      const { lat, lng } = await requestLocation();
+      setForm((f) => ({ ...f, storeLat: lat, storeLng: lng }));
+      toast.info("Location filled. Click Save changes.");
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
 
   const save = async (e) => {
     e.preventDefault();
@@ -119,6 +134,20 @@ export default function ProfileEditor({ user, showAddress = false, showStore = f
               <Field label="About your store">
                 <textarea className="input" rows={3} name="bio" value={form.bio} onChange={onChange} maxLength={500} />
               </Field>
+              <div>
+                <p className="mb-1 text-sm font-medium text-gray-700">Store location</p>
+                <p className="mb-2 text-xs text-gray-500">
+                  Buyers near you see your products first. Use the button while you are at the store, or paste the
+                  numbers from Google Maps.
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input className="input" type="number" step="any" name="storeLat" value={form.storeLat} onChange={onChange} placeholder="Latitude" aria-label="Store latitude" />
+                  <input className="input" type="number" step="any" name="storeLng" value={form.storeLng} onChange={onChange} placeholder="Longitude" aria-label="Store longitude" />
+                </div>
+                <Button variant="outline" className="mt-2" onClick={useMyLocation}>
+                  📍 Use my current location
+                </Button>
+              </div>
             </div>
           )}
 
