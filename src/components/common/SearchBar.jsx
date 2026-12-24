@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { getCategories, getProducts } from "../../services/api";
 import { assetUrl, formatPrice } from "../../utils/assetUrl";
 
@@ -193,6 +193,8 @@ export default function SearchBar({
   popular = DEFAULT_POPULAR,
 }) {
   const navigate = useNavigate();
+  const { pathname, search: locationSearch } = useLocation();
+  const urlSearch = new URLSearchParams(locationSearch).get("search") || "";
   const listId = useId();
   const rootRef = useRef(null);
   const inputRef = useRef(null);
@@ -215,6 +217,11 @@ export default function SearchBar({
   useEffect(() => {
     loadCategories().then(setCategories);
   }, []);
+
+  // show the current search in the box (after reload, back button, Home page search)
+  useEffect(() => {
+    setQuery(urlSearch);
+  }, [urlSearch]);
 
   // close when clicking / tapping outside
   useEffect(() => {
@@ -288,6 +295,15 @@ export default function SearchBar({
     setOpen(false);
     setActive(-1);
     inputRef.current?.blur();
+  };
+
+  // box emptied on the results page: go back to all products
+  const showAllIfEmpty = (value) => {
+    if (value.trim() || pathname !== "/products" || !urlSearch) return;
+    const params = new URLSearchParams(locationSearch);
+    params.delete("search");
+    const rest = params.toString();
+    navigate(`/products${rest ? `?${rest}` : ""}`, { replace: true });
   };
 
   const submit = (text = query, cat = category) => {
@@ -379,6 +395,7 @@ export default function SearchBar({
               setQuery(e.target.value);
               setActive(-1);
               setOpen(true);
+              showAllIfEmpty(e.target.value);
             }}
             onFocus={() => setOpen(true)}
             onKeyDown={onKeyDown}
@@ -398,6 +415,7 @@ export default function SearchBar({
                 setSuggestions([]);
                 setActive(-1);
                 setOpen(true);
+                showAllIfEmpty("");
                 inputRef.current?.focus();
               }}
               className="absolute right-2 flex h-6 w-6 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-600"
