@@ -8,6 +8,16 @@ import { assetUrl, formatPrice } from "../utils/assetUrl";
 import Button from "../components/common/Button";
 import Field from "../components/common/Field";
 
+// Indian mobile number: exactly 10 digits, starting with 6, 7, 8 or 9
+const PHONE_REGEX = /^[6-9]\d{9}$/;
+
+// keep digits only; a pasted "+91 98765 43210" or "098765 43210" becomes 9876543210
+const cleanPhone = (value) => {
+  let digits = value.replace(/\D/g, "");
+  if (digits.length > 10) digits = digits.replace(/^(91|0)/, "");
+  return digits.slice(0, 10);
+};
+
 export default function Checkout() {
   const { state } = useLocation();
   const navigate = useNavigate();
@@ -23,10 +33,18 @@ export default function Checkout() {
 
   // this total is only for display: the server calculates the real one
   const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
-  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const onChange = (e) => {
+    const { name, value } = e.target;
+    setForm({ ...form, [name]: name === "phone" ? cleanPhone(value) : value });
+  };
+  const phoneError = form.phone && !PHONE_REGEX.test(form.phone);
 
   const pay = async (e) => {
     e.preventDefault();
+    if (!PHONE_REGEX.test(form.phone)) {
+      toast.error("Please enter a valid 10-digit mobile number");
+      return;
+    }
     setPaying(true);
     try {
       const order = {
@@ -90,7 +108,21 @@ export default function Checkout() {
               <input className="input" name="name" value={form.name} onChange={onChange} required />
             </Field>
             <Field label="Phone *">
-              <input className="input" type="tel" name="phone" value={form.phone} onChange={onChange} required />
+              <input
+                className="input"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                name="phone"
+                placeholder="10-digit mobile number"
+                value={form.phone}
+                onChange={onChange}
+                pattern="[6-9][0-9]{9}"
+                title="Enter a 10-digit mobile number"
+                aria-invalid={Boolean(phoneError)}
+                required
+              />
+              {phoneError && <span className="mt-1 block text-xs text-red-600">Enter a valid 10-digit mobile number</span>}
             </Field>
           </div>
           <Field label="Full address *" hint="House no, street, city, PIN code">
