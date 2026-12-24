@@ -4,10 +4,13 @@ import { toast } from "react-toastify";
 import { getMyProducts, deleteProductApi } from "../services/api";
 import { assetUrl, formatPrice } from "../utils/assetUrl";
 import Loader from "../components/common/Loader";
+import ConfirmDialog from "../components/common/ConfirmDialog";
 import DashboardNav, { sellerLinks } from "../components/dashboard/DashboardNav";
 
 export default function SellerProducts() {
   const [products, setProducts] = useState(null);
+  const [toRemove, setToRemove] = useState(null); // product waiting for confirmation
+  const [removing, setRemoving] = useState(false);
 
   const load = () =>
     getMyProducts()
@@ -18,14 +21,17 @@ export default function SellerProducts() {
     load();
   }, []);
 
-  const remove = async (p) => {
-    if (!window.confirm(`Delete "${p.name}"?`)) return;
+  const confirmRemove = async () => {
+    setRemoving(true);
     try {
-      await deleteProductApi(p._id);
+      await deleteProductApi(toRemove._id);
       toast.success("Product deleted");
+      setToRemove(null);
       load();
     } catch (err) {
       toast.error(err.response?.data?.message || "Could not delete");
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -61,7 +67,7 @@ export default function SellerProducts() {
                 <Link to={`/seller/products/${p._id}/edit`} className="flex-1 rounded-md border border-primary px-4 py-1.5 text-center text-sm font-medium text-primary hover:bg-primary-soft sm:flex-none">
                   Edit
                 </Link>
-                <button onClick={() => remove(p)} className="flex-1 rounded-md bg-red-50 px-4 py-1.5 text-sm font-medium text-red-600 hover:bg-red-100 sm:flex-none">
+                <button onClick={() => setToRemove(p)} className="flex-1 rounded-md bg-red-50 px-4 py-1.5 text-sm font-medium text-red-600 hover:bg-red-100 sm:flex-none">
                   Delete
                 </button>
               </div>
@@ -69,6 +75,28 @@ export default function SellerProducts() {
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={!!toRemove}
+        title="Delete this product?"
+        icon="🗑️"
+        tone="danger"
+        confirmText="Yes, delete"
+        loading={removing}
+        message="This product will be permanently deleted from your store. This cannot be undone."
+        onConfirm={confirmRemove}
+        onCancel={() => setToRemove(null)}
+      >
+        {toRemove && (
+          <div className="flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
+            <img src={assetUrl(toRemove.image)} alt="" className="h-14 w-14 shrink-0 rounded-lg bg-primary-soft object-cover" />
+            <div className="min-w-0">
+              <p className="truncate font-medium text-gray-800">{toRemove.name}</p>
+              <p className="text-sm text-gray-500">{formatPrice(toRemove.price)}</p>
+            </div>
+          </div>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }
