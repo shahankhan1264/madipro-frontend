@@ -28,11 +28,11 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;            /* Chrome, Edge, Safari */
 }
-/* hide the page scrollbar, scrolling still works */
-html {
+/* hide every scrollbar in the project, scrolling still works */
+* {
   scrollbar-width: none;       /* Firefox */
   -ms-overflow-style: none;    /* old Edge / IE */
 }
-html::-webkit-scrollbar {
+*::-webkit-scrollbar {
   display: none;               /* Chrome, Edge, Safari */
 }

@@ -77,6 +77,8 @@ export const getProductById = (id) => api.get(`/products/${id}`);
 
 // Category endpoints
 export const getCategories = () => api.get("/categories");
+export const createCategoryApi = (data) => api.post("/categories", data);
+export const deleteCategoryApi = (id) => api.delete(`/categories/${id}`);
 
 // Seller endpoints (products are sent as multipart/form-data because of image upload)
 const multipart = { headers: { "Content-Type": "multipart/form-data" } };

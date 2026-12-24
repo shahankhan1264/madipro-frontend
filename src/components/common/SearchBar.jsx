@@ -215,7 +215,14 @@ export default function SearchBar({
   const isLoading = typing && (debounced !== trimmed || fetching);
 
   useEffect(() => {
-    loadCategories().then(setCategories);
+    const refresh = () => loadCategories().then(setCategories);
+    const onChanged = () => {
+      categoriesPromise = null;
+      refresh();
+    };
+    refresh();
+    window.addEventListener("categories:changed", onChanged);
+    return () => window.removeEventListener("categories:changed", onChanged);
   }, []);
 
   // show the current search in the box (after reload, back button, Home page search)

@@ -23,6 +23,7 @@ const ResetPassword = lazy(() => import("../pages/ResetPassword"));
 const AdminDashboard = lazy(() => import("../admin/AdminDashboard"));
 const AdminProfile = lazy(() => import("../admin/AdminProfile"));
 const ManageProducts = lazy(() => import("../admin/ManageProducts"));
+const ManageCategories = lazy(() => import("../admin/ManageCategories"));
 const ManageOrders = lazy(() => import("../admin/ManageOrders"));
 const ManageUsers = lazy(() => import("../admin/ManageUsers"));
 
@@ -87,6 +88,7 @@ export default function AppRoutes() {
         <Route path="/admin" element={<ProtectedRoute roles={admin}><AdminDashboard /></ProtectedRoute>} />
         <Route path="/admin/users" element={<ProtectedRoute roles={admin}><ManageUsers /></ProtectedRoute>} />
         <Route path="/admin/products" element={<ProtectedRoute roles={admin}><ManageProducts /></ProtectedRoute>} />
+        <Route path="/admin/categories" element={<ProtectedRoute roles={admin}><ManageCategories /></ProtectedRoute>} />
         <Route path="/admin/orders" element={<ProtectedRoute roles={admin}><ManageOrders /></ProtectedRoute>} />
         <Route path="/admin/seller-applications" element={<ProtectedRoute roles={admin}><ManageSellerApplications /></ProtectedRoute>} />
         <Route path="/admin/profile" element={<ProtectedRoute roles={admin}><AdminProfile /></ProtectedRoute>} />

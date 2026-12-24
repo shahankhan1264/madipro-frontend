@@ -100,7 +100,6 @@ export default function Home() {
   const [activeCat, setActiveCat] = useState("");
   const [products, setProducts] = useState([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
-  const catRow = useRef(null);
 
   useEffect(() => {
     getCategories()
@@ -125,8 +124,6 @@ export default function Home() {
     const q = (text ?? query).trim();
     navigate(q ? `/products?search=${encodeURIComponent(q)}` : "/products");
   };
-
-  const scrollCats = (dir) => catRow.current?.scrollBy({ left: dir * 280, behavior: "smooth" });
 
   const tab = (active) =>
     `whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-medium transition ${
@@ -272,20 +269,11 @@ export default function Home() {
       {/* ================= CATEGORIES ================= */}
       <section className="page">
         <Reveal>
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4">
             <h2 className="text-xl font-bold text-gray-800 sm:text-2xl">Shop by category</h2>
-            <div className="hidden gap-2 md:flex">
-              <button onClick={() => scrollCats(-1)} aria-label="Scroll left" className="h-9 w-9 rounded-full border border-sky-200 text-primary hover:bg-primary-soft">
-                ‹
-              </button>
-              <button onClick={() => scrollCats(1)} aria-label="Scroll right" className="h-9 w-9 rounded-full border border-sky-200 text-primary hover:bg-primary-soft">
-                ›
-              </button>
-            </div>
           </div>
 
           <div
-            ref={catRow}
             className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {categories.map((c) => (

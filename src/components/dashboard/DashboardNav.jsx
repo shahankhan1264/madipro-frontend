@@ -26,6 +26,7 @@ export const adminLinks = [
   { to: "/admin", label: "Overview", end: true },
   { to: "/admin/users", label: "Users & Sellers" },
   { to: "/admin/products", label: "Products" },
+  { to: "/admin/categories", label: "Categories" },
   { to: "/admin/orders", label: "Orders" },
   { to: "/admin/seller-applications", label: "Seller Requests" }
 ];
