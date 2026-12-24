@@ -178,6 +178,12 @@ export default function ScanProduct() {
         </div>
 
         <div className="space-y-4">
+          {scan?.isMedicine === false && (
+            <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 font-semibold text-amber-800">
+              ⚠️ This is not a medicine
+            </div>
+          )}
+
           {scan && !scan.found && (
             <div className="card p-5 text-sm text-gray-700">
               <p className="font-semibold text-gray-800">We could not recognise a product in this photo.</p>
